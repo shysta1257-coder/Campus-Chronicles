@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus Chronicles</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a0e05;font-family:'Nunito',sans-serif;overflow:hidden;width:100vw;height:100vh;user-select:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+
+#loading{position:fixed;inset:0;z-index:300;background:#1a0e05;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.l-logo{font-family:'Fredoka One',cursive;font-size:50px;color:#FFD93D;text-shadow:4px 4px 0 #c44d00;animation:lbounce 1s ease-in-out infinite alternate}
+@keyframes lbounce{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+.l-sub{font-size:12px;color:#a07850;letter-spacing:4px;text-transform:uppercase}
+.l-bar{width:260px;height:10px;background:#3a2010;border-radius:5px;overflow:hidden;border:2px solid #5a3520}
+.l-fill{height:100%;background:linear-gradient(90deg,#FFD93D,#6BCB77);animation:lf 2.5s ease forwards}
+@keyframes lf{from{width:0}to{width:100%}}
+.l-tip{font-size:12px;color:#7a5840;max-width:300px;text-align:center;line-height:1.7}
+
+#welcome{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg,#87CEEB 0%,#C5E8FA 45%,#7DB54F 45%,#5D8A3C 100%)}
+.w-card{background:#FFFDF5;border:4px solid #2C1810;border-radius:28px;padding:28px 36px;max-width:420px;width:90%;box-shadow:8px 8px 0 #2C1810;text-align:center}
+.w-card h1{font-family:'Fredoka One',cursive;font-size:38px;color:#2C1810;text-shadow:2px 2px 0 #FFD93D;line-height:1}
+.w-card p{font-size:13px;color:#6b4c3b;margin:8px 0 16px;line-height:1.7}
+.w-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.w-stat{background:#F5EDD8;border:2px solid #2C1810;border-radius:12px;padding:9px;text-align:center}
+.w-stat .si{font-size:20px}.w-stat .sl{font-size:10px;color:#8B6040;font-weight:800;text-transform:uppercase}
+.w-stat .sv{font-family:'Fredoka One',cursive;font-size:16px;color:#2C1810}
+.btn-play{font-family:'Fredoka One',cursive;font-size:20px;padding:13px 42px;background:#FF6B6B;color:#fff;border:4px solid #2C1810;border-radius:50px;cursor:pointer;box-shadow:4px 4px 0 #2C1810;transition:transform .1s,box-shadow .1s}
+.btn-play:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #2C1810}
+
+/* HUD */
+#hud{position:fixed;top:14px;left:14px;right:14px;z-index:100;display:none;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:8px;flex-wrap:wrap}
+.hud-box{background:rgba(255,253,245,0.97);border:3px solid #2C1810;border-radius:16px;padding:9px 14px;box-shadow:3px 3px 0 #2C1810}
+.hud-debt-box{border-color:#E74C3C!important;box-shadow:3px 3px 0 #7B0000!important;pointer-events:all}
+.hsem-l{font-size:9px;font-weight:800;color:#8B6040;letter-spacing:3px;text-transform:uppercase}
+.hsem-v{font-family:'Fredoka One',cursive;font-size:24px;color:#2C1810;line-height:1}
+.hmoney{font-family:'Fredoka One',cursive;font-size:18px;color:#27AE60}
+.hdebt{font-size:10px;font-weight:800;color:#E74C3C;margin-top:1px}
+.hstats{display:flex;flex-direction:column;gap:5px;min-width:130px}
+.hrow{display:flex;align-items:center;gap:7px}
+.hico{font-size:13px;width:16px;text-align:center}
+.hbar{flex:1;height:7px;background:#E8E0CC;border:2px solid #2C1810;border-radius:4px;overflow:hidden}
+.hfill{height:100%;border-radius:2px;transition:width .5s}
+/* DEBT REPAY WIDGET — inside HUD row, always visible */
+.dw-title{font-size:9px;font-weight:800;color:#E74C3C;letter-spacing:2px;text-transform:uppercase;margin-bottom:3px}
+.dw-amount{font-family:'Fredoka One',cursive;font-size:16px;color:#E74C3C;margin-bottom:5px;line-height:1}
+.dw-btns{display:flex;flex-direction:column;gap:4px}
+.dw-btn{background:#FFFDF5;border:2px solid #2C1810;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:800;color:#2C1810;cursor:pointer;text-align:left;transition:background .12s,transform .1s;white-space:nowrap}
+.dw-btn:hover{background:#FFF0EE;transform:translateX(2px)}
+.dw-btn.cc{border-color:#9B59B6;color:#9B59B6}
+.dw-btn.cc:hover{background:#F8F0FF}
+.dw-btn.disabled{opacity:0.38;cursor:not-allowed;transform:none!important}
+
+#walk-hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(255,253,245,0.92);border:2px solid #2C1810;border-radius:20px;padding:7px 18px;font-size:13px;font-weight:700;color:#5C3D2E;z-index:55;pointer-events:none;animation:hpulse 2s ease-in-out infinite;display:none}
+@keyframes hpulse{0%,100%{opacity:1}50%{opacity:0.55}}
+
+#ai-tog{position:fixed;right:0;top:50%;transform:translateY(-50%);background:#FFD93D;border:3px solid #2C1810;border-radius:14px 0 0 14px;padding:16px 9px;cursor:pointer;z-index:120;font-family:'Fredoka One',cursive;font-size:12px;color:#2C1810;writing-mode:vertical-rl;letter-spacing:2px;box-shadow:-3px 0 0 #2C1810;display:none}
+#ai-tog:hover{background:#FFE566}
+
+#ai-side{position:fixed;right:0;top:0;bottom:0;z-index:110;width:0;overflow:hidden;background:#FFFDF5;border-left:0 solid #2C1810;display:flex;flex-direction:column;transition:width .3s,border-width .3s}
+#ai-side.open{width:290px;border-left:3px solid #2C1810}
+#ai-chat-screen{flex-direction:column;overflow:hidden}
+.ai-hd{padding:12px 14px;background:#F5EDD8;border-bottom:2px solid #E0D4BC;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.ai-av{width:34px;height:34px;border-radius:50%;background:#6BCB77;border:2px solid #2C1810;display:flex;align-items:center;justify-content:center;font-size:16px}
+.ai-nm{font-family:'Fredoka One',cursive;font-size:14px;color:#2C1810}
+.ai-st{font-size:10px;color:#8B6040}
+.ai-msgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px}
+.ai-msg{padding:9px 11px;border-radius:12px;font-size:12px;line-height:1.55;max-width:92%}
+.ai-msg.bot{background:#E4F5D4;border:1.5px solid #A8D88A;color:#1E4010;align-self:flex-start;border-radius:4px 12px 12px 12px}
+.ai-msg.user{background:#D4E8FF;border:1.5px solid #9EC8F0;color:#1A3A5C;align-self:flex-end;border-radius:12px 4px 12px 12px}
+.ai-msg.load{background:#F0EAD6;color:#8B6040;align-self:flex-start;animation:blink .9s step-end infinite}
+.ai-msg.alert{background:#FFF0F0;border:1.5px solid #E74C3C;color:#7B0000;align-self:flex-start;border-radius:4px 12px 12px 12px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.5}}
+.ai-ir{display:flex;gap:7px;padding:9px 11px;border-top:2px solid #E0D4BC;flex-shrink:0}
+.ai-inp{flex:1;background:#fff;border:2px solid #2C1810;border-radius:10px;padding:7px 9px;font-family:'Nunito',sans-serif;font-size:12px;outline:none;color:#2C1810}
+.ai-snd{background:#FF6B6B;border:2px solid #2C1810;border-radius:10px;padding:7px 11px;cursor:pointer;font-size:13px;color:#fff;font-weight:900}
+.ai-snd:hover{background:#FF5252}
+
+#ev-panel{position:fixed;bottom:0;left:0;right:0;z-index:90;display:none;flex-direction:column;background:#FFFDF5;border-top:4px solid #2C1810;max-height:60vh;overflow-y:auto}
+.ev-hd{display:flex;align-items:center;gap:12px;padding:14px 18px 8px;border-bottom:2px solid #EDE4CC}
+.ev-ico{font-size:40px;line-height:1}
+.ev-tag{font-size:10px;font-weight:800;color:#8B6040;letter-spacing:3px;text-transform:uppercase}
+.ev-title{font-family:'Fredoka One',cursive;font-size:24px;color:#2C1810;line-height:1.1}
+.ev-desc{padding:9px 18px 10px;font-size:13px;color:#6b4c3b;line-height:1.75;white-space:pre-line}
+.ai-hint{margin:0 18px 10px;background:#EEF7FF;border:2px solid #9EC8F0;border-radius:12px;padding:9px 13px;font-size:12px;color:#1A3A5C;line-height:1.6;display:none}
+.ai-hint-lbl{font-weight:800;font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:3px;color:#2563A8}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0 18px 18px}
+.ch-btn{background:#FFFDF5;border:3px solid #2C1810;border-radius:14px;padding:11px 13px;text-align:left;cursor:pointer;box-shadow:3px 3px 0 #2C1810;transition:transform .12s,box-shadow .12s,background .12s;display:flex;flex-direction:column;gap:4px}
+.ch-btn:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 #2C1810;background:#FFF8E7}
+.ch-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #2C1810}
+.ch-lbl{font-size:12px;font-weight:800;color:#2C1810;line-height:1.3}
+.ch-fx{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
+.tag{display:inline-block;padding:2px 6px;border-radius:7px;font-size:10px;font-weight:800;border:1.5px solid currentColor}
+.t-mp{color:#27AE60;background:#E8F8EE}.t-mn{color:#E74C3C;background:#FDECEA}
+.t-su{color:#E67E22;background:#FEF0E6}.t-sd{color:#27AE60;background:#E8F8EE}
+.t-hu{color:#F39C12;background:#FEF9E6}.t-gu{color:#2980B9;background:#EAF4FC}
+.t-gd{color:#8E44AD;background:#F5EEF8}.t-du{color:#C0392B;background:#FDECEA}
+.t-ch{color:#8E44AD;background:#F5EEF8}
+.t-broke{color:#C0392B;background:#FDECEA;animation:tblink .7s step-end infinite}
+@keyframes tblink{0%,100%{opacity:1}50%{opacity:0.35}}
+.ch-broke{border-color:#E74C3C!important;background:#FFF5F5!important}
+.ch-broke:hover{background:#FFEEEE!important}
+
+#toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);background:#FFFDF5;border:4px solid #2C1810;border-radius:22px;padding:22px 30px;text-align:center;z-index:250;box-shadow:6px 6px 0 #2C1810;min-width:240px;opacity:0;pointer-events:none;transition:transform .22s,opacity .22s}
+#toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#toast .ti{font-size:44px;margin-bottom:7px}
+#toast .tm{font-size:14px;font-weight:800;color:#2C1810;line-height:1.55}
+
+#sem-tr{position:fixed;inset:0;z-index:220;background:#1a0e05;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.st-l{font-size:12px;color:#a07850;letter-spacing:4px;text-transform:uppercase}
+.st-n{font-family:'Fredoka One',cursive;font-size:68px;color:#FFD93D;text-shadow:4px 4px 0 #c44d00}
+.st-s{font-size:14px;color:#8a6840}
+.st-allow{background:rgba(107,203,119,0.18);border:2px solid #6BCB77;border-radius:14px;padding:9px 20px;font-size:13px;font-weight:800;color:#6BCB77}
+.st-pips{display:flex;gap:8px;margin-top:4px}
+.st-pip{width:17px;height:17px;border-radius:50%;border:2px solid #5a3520;background:#3a2010}
+.st-pip.done{background:#6BCB77;border-color:#6BCB77}
+.st-pip.active{background:#FFD93D;border-color:#FFD93D}
+
+#burnout-overlay{position:fixed;inset:0;z-index:270;display:none;align-items:center;justify-content:center;background:rgba(10,0,5,0.9);overflow-y:auto;padding:16px}
+.bo-card{background:#1a0a0a;border:4px solid #E74C3C;border-radius:28px;padding:28px 32px;max-width:440px;width:100%;box-shadow:0 0 40px rgba(231,76,60,0.35),8px 8px 0 #7B0000;text-align:center;animation:boShake .4s ease}
+@keyframes boShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.bo-icon{font-size:52px;margin-bottom:6px;animation:boPulse 1.5s ease-in-out infinite}
+@keyframes boPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.bo-warn{font-size:11px;font-weight:800;color:#E74C3C;letter-spacing:4px;text-transform:uppercase;margin-bottom:6px}
+.bo-title{font-family:'Fredoka One',cursive;font-size:30px;color:#FF6B6B;margin-bottom:10px;text-shadow:2px 2px 0 #7B0000}
+.bo-story{font-size:12px;color:#D4A0A0;line-height:1.85;margin-bottom:16px}
+.bo-stats{display:flex;gap:8px;justify-content:center;margin-bottom:18px}
+.bo-stat{background:#2a0a0a;border:2px solid #E74C3C;border-radius:12px;padding:7px 12px;text-align:center}
+.bo-stat-lbl{font-size:10px;color:#9B5B5B;font-weight:800;text-transform:uppercase}
+.bo-stat-val{font-family:'Fredoka One',cursive;font-size:17px;color:#FF6B6B}
+.bo-choices{display:flex;flex-direction:column;gap:8px}
+.bo-btn{background:#2a0a0a;border:2px solid #E74C3C;border-radius:13px;padding:12px 16px;text-align:left;cursor:pointer;transition:background .15s,transform .12s;display:flex;flex-direction:column;gap:3px;box-shadow:3px 3px 0 #7B0000}
+.bo-btn:hover{background:#3a0f0f;transform:translate(-2px,-2px)}
+.bo-btn-lbl{font-size:13px;font-weight:800;color:#FFAAAA}
+.bo-btn-fx{font-size:11px;color:#9B6060}
+
+#result{position:fixed;inset:0;z-index:230;background:linear-gradient(180deg,#87CEEB 0%,#C5E8FA 45%,#7DB54F 45%,#5D8A3C 100%);display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.res-card{background:#FFFDF5;border:4px solid #2C1810;border-radius:28px;padding:28px;max-width:480px;width:100%;box-shadow:8px 8px 0 #2C1810;text-align:center}
+.res-em{font-size:60px}.res-ti{font-family:'Fredoka One',cursive;font-size:32px;color:#2C1810;margin:7px 0 3px}
+.res-de{font-size:13px;color:#6b4c3b;line-height:1.7;margin-bottom:16px}
+.res-nl{font-size:11px;color:#8B6040;font-weight:800;text-transform:uppercase;letter-spacing:2px}
+.res-net{font-family:'Fredoka One',cursive;font-size:46px;margin:5px 0 16px}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:18px}
+.res-box{background:#F5EDD8;border:2px solid #2C1810;border-radius:13px;padding:10px}
+.res-box .ri{font-size:22px}.res-box .rl{font-size:10px;color:#8B6040;font-weight:800;text-transform:uppercase;margin:2px 0}
+.res-box .rv{font-family:'Fredoka One',cursive;font-size:18px;color:#2C1810}
+.btn-rp{font-family:'Fredoka One',cursive;font-size:19px;padding:11px 38px;background:#6BCB77;color:#fff;border:4px solid #2C1810;border-radius:50px;cursor:pointer;box-shadow:4px 4px 0 #2C1810;transition:transform .1s,box-shadow .1s}
+.btn-rp:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #2C1810}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="loading">
+  <div class="l-logo">🎓 Campus Chronicles</div>
+  <div class="l-sub">College Finance Simulator</div>
+  <div class="l-bar"><div class="l-fill"></div></div>
+  <div class="l-tip">💡 Starting with just ₹10,000 — parents send ₹10k each semester. Every rupee counts!</div>
+</div>
+
+<div id="welcome">
+  <div class="w-card">
+    <div style="font-size:11px;color:#8B6040;letter-spacing:3px;text-transform:uppercase;margin-bottom:5px">Your college journey begins</div>
+    <h1>Campus Chronicles!</h1>
+    <p>8 semesters. Brutal financial decisions. Tight budget. Watch out for burnout — and use your AI advisor wisely!</p>
+    <div class="w-stats">
+      <div class="w-stat"><div class="si">💰</div><div class="sl">Balance</div><div class="sv">₹10,000</div></div>
+      <div class="w-stat"><div class="si">😫</div><div class="sl">Stress</div><div class="sv">20%</div></div>
+      <div class="w-stat"><div class="si">😊</div><div class="sl">Happiness</div><div class="sv">60%</div></div>
+      <div class="w-stat"><div class="si">📚</div><div class="sl">Grades</div><div class="sv">70%</div></div>
+    </div>
+    <button class="btn-play" onclick="startGame()">🚀 Begin College Life!</button>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="hud-box">
+    <div class="hsem-l">Semester</div>
+    <div class="hsem-v" id="h-sem">1 <span style="font-size:13px;color:#aaa">/ 8</span></div>
+  </div>
+  <div class="hud-box hstats">
+    <div class="hrow"><span class="hico">😫</span><div class="hbar"><div class="hfill" id="b-stress" style="background:#FF6B6B;width:20%"></div></div></div>
+    <div class="hrow"><span class="hico">😊</span><div class="hbar"><div class="hfill" id="b-happy" style="background:#FFD93D;width:60%"></div></div></div>
+    <div class="hrow"><span class="hico">📚</span><div class="hbar"><div class="hfill" id="b-grades" style="background:#6BCB77;width:70%"></div></div></div>
+  </div>
+  <div class="hud-box">
+    <div class="hmoney" id="h-bal">₹10,000</div>
+    <div class="hdebt" id="h-debt" style="display:none">Debt: ₹0</div>
+  </div>
+  <!-- DEBT REPAYMENT — inside HUD, always on top, never covered -->
+  <div class="hud-box hud-debt-box" id="debt-widget" style="display:none;pointer-events:all">
+    <div class="dw-title">💳 Debt</div>
+    <div class="dw-amount" id="dw-amt">₹0</div>
+    <div class="dw-btns">
+      <button class="dw-btn" id="dw-pay-full" onclick="repayDebt('full')">💰 Full</button>
+      <button class="dw-btn" id="dw-pay-half" onclick="repayDebt('half')">💸 Half</button>
+      <button class="dw-btn" id="dw-pay-min" onclick="repayDebt('min')">💵 ₹500 min</button>
+      <button class="dw-btn cc" id="dw-pay-cc" style="display:none" onclick="repayDebt('cc')">🟣 Credit card</button>
+    </div>
+  </div>
+</div>
+
+<div id="walk-hint">🎒 Walking to campus... get ready!</div>
+
+<div id="ai-tog" onclick="toggleAI()">🤖 AI ADVISOR</div>
+<div id="ai-side">
+  <div class="ai-hd"><div class="ai-av">🤖</div><div><div class="ai-nm">FinBot</div><div class="ai-st">AI Financial Advisor</div></div></div>
+  <!-- API KEY SETUP SCREEN -->
+  <div id="ai-key-screen" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:12px;text-align:center">
+    <div style="font-size:32px">🤖</div>
+    <div style="font-family:'Fredoka One',cursive;font-size:18px;color:#2C1810">Connect FinBot</div>
+    <div style="font-size:12px;color:#6b4c3b;line-height:1.7">Paste your <b>Groq API key</b> below. Get one free at <b>console.groq.com</b> — no credit card needed!</div>
+    <input id="api-key-inp" type="password" placeholder="gsk_..." style="width:100%;border:2px solid #2C1810;border-radius:10px;padding:9px 11px;font-size:12px;font-family:'Nunito',sans-serif;outline:none;color:#2C1810;background:#fff"/>
+    <button onclick="saveApiKey()" style="width:100%;background:#6BCB77;border:2.5px solid #2C1810;border-radius:12px;padding:10px;font-family:'Fredoka One',cursive;font-size:15px;color:#fff;cursor:pointer;box-shadow:3px 3px 0 #2C1810">Activate FinBot ✅</button>
+    <div style="font-size:10px;color:#aaa">Free forever • No credit card • Powered by Llama 3</div>
+  </div>
+  <!-- CHAT SCREEN (hidden until key set) -->
+  <div id="ai-chat-screen" style="flex:1;display:none;flex-direction:column;overflow:hidden">
+    <div class="ai-msgs" id="ai-msgs"></div>
+    <div class="ai-ir">
+      <input class="ai-inp" id="ai-inp" placeholder="Ask for advice..." onkeydown="if(event.key==='Enter')sendChat()"/>
+      <button class="ai-snd" onclick="sendChat()">→</button>
+    </div>
+  </div>
+</div>
+
+<div id="ev-panel">
+  <div class="ev-hd">
+    <div class="ev-ico" id="ev-ico">🏠</div>
+    <div><div class="ev-tag" id="ev-tag">Semester 1</div><div class="ev-title" id="ev-title">Hostel Setup</div></div>
+  </div>
+  <div class="ev-desc" id="ev-desc"></div>
+  <div class="ai-hint" id="ai-hint"><div class="ai-hint-lbl">🤖 FinBot's Take</div><div id="ai-hint-txt"></div></div>
+  <div class="choices" id="choices"></div>
+</div>
+
+<div id="toast"><div class="ti" id="t-ico">✅</div><div class="tm" id="t-msg"></div></div>
+
+<div id="sem-tr">
+  <div class="st-l">Starting</div>
+  <div class="st-n" id="st-num">Semester 2</div>
+  <div class="st-s" id="st-sub">Year 1 continues...</div>
+  <div class="st-allow" id="st-allow">💸 Parents sent ₹10,000 allowance!</div>
+  <div class="st-pips" id="st-pips"></div>
+</div>
+
+<div id="burnout-overlay">
+  <div class="bo-card">
+    <div class="bo-icon">🔥</div>
+    <div class="bo-warn">⚠️ Burnout Warning</div>
+    <div class="bo-title">You've Hit a Wall</div>
+    <div class="bo-story">Between mounting financial pressure, endless deadlines, and watching your happiness drain away — your mind and body have had enough.<br><br>You can't focus. You stare at your books and feel nothing. This is burnout.</div>
+    <div class="bo-stats">
+      <div class="bo-stat"><div class="bo-stat-lbl">😫 Stress</div><div class="bo-stat-val" id="bo-stress">--</div></div>
+      <div class="bo-stat"><div class="bo-stat-lbl">😊 Happy</div><div class="bo-stat-val" id="bo-happy">--</div></div>
+      <div class="bo-stat"><div class="bo-stat-lbl">📚 Grades</div><div class="bo-stat-val" id="bo-grades">--</div></div>
+    </div>
+    <div class="bo-choices" id="bo-choices"></div>
+  </div>
+</div>
+
+<div id="result">
+  <div class="res-card">
+    <div class="res-em" id="r-em">🎓</div>
+    <div class="res-ti" id="r-ti">Smart Graduate!</div>
+    <div class="res-de" id="r-de">You made it!</div>
+    <div class="res-nl">Final Net Worth</div>
+    <div class="res-net" id="r-net">₹0</div>
+    <div class="res-grid">
+      <div class="res-box"><div class="ri">💰</div><div class="rl">Balance</div><div class="rv" id="r-bal">₹0</div></div>
+      <div class="res-box"><div class="ri">💳</div><div class="rl">Debt</div><div class="rv" id="r-debt">₹0</div></div>
+      <div class="res-box"><div class="ri">📚</div><div class="rl">Grades</div><div class="rv" id="r-grades">0%</div></div>
+      <div class="res-box"><div class="ri">😊</div><div class="rl">Happiness</div><div class="rv" id="r-happy">0%</div></div>
+    </div>
+    <button class="btn-rp" onclick="location.reload()">🔄 Play Again</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+// CANVAS
+// ══════════════════════════════════════
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+let W,H;
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+resize(); window.addEventListener('resize',resize);
+
+// ══════════════════════════════════════
+// STATE
+// ══════════════════════════════════════
+let S={balance:10000,stress:20,happiness:60,grades:70,debt:0,semester:1};
+let evList=[],evIdx=0,phase='idle';
+let aiOpen=false,aiHist=[];
+let burnoutTriggered=false,choiceCount=0;
+let hasCreditCard=false; // unlocked via credit_card_offer event
+let lastAlertBalance=Infinity;
+
+// movement
+let charX=0,charTargetX=0,charWalk=0,walking=false,walkDir=1,bgOffset=0,animT=0;
+let clouds=[{x:120,y:55,w:90,s:0.28},{x:360,y:78,w:65,s:0.18},{x:580,y:44,w:105,s:0.38},{x:810,y:68,w:75,s:0.22},{x:1060,y:57,w:88,s:0.31}];
+
+// ══════════════════════════════════════
+// CANVAS DRAW HELPERS
+// ══════════════════════════════════════
+function drawCloud(cx,cy,w){ctx.fillStyle='rgba(255,255,255,0.9)';ctx.beginPath();ctx.ellipse(cx,cy,w*.42,w*.22,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(cx-w*.2,cy+w*.09,w*.26,w*.18,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(cx+w*.2,cy+w*.07,w*.3,w*.19,0,0,Math.PI*2);ctx.fill();}
+function drawTree(x,y,h){ctx.fillStyle='#7B5C3A';ctx.fillRect(x-5,y-h*.3,10,h*.3);ctx.strokeStyle='#4A3520';ctx.lineWidth=1.5;ctx.strokeRect(x-5,y-h*.3,10,h*.3);ctx.fillStyle='#3a7a1e';ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x-h*.42,y-h*.3);ctx.lineTo(x+h*.42,y-h*.3);ctx.closePath();ctx.fill();ctx.strokeStyle='#1a3a0a';ctx.lineWidth=2.5;ctx.stroke();ctx.fillStyle='#52a428';ctx.beginPath();ctx.moveTo(x,y-h*1.18);ctx.lineTo(x-h*.3,y-h*.55);ctx.lineTo(x+h*.3,y-h*.55);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#6abb38';ctx.beginPath();ctx.moveTo(x,y-h*1.35);ctx.lineTo(x-h*.2,y-h*.78);ctx.lineTo(x+h*.2,y-h*.78);ctx.closePath();ctx.fill();ctx.stroke();}
+function drawBuilding(x,y,w,h,color,label){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,[8,8,0,0]);ctx.fill();ctx.strokeStyle='#2C1810';ctx.lineWidth=3;ctx.stroke();for(let wr=0;wr<3;wr++)for(let wc=0;wc<3;wc++){const wx=x+9+wc*(w/3-2),wy=y+9+wr*22;if(wy+14<y+h-8){ctx.fillStyle='#B3D9FF';ctx.beginPath();ctx.roundRect(wx,wy,w/3-11,13,3);ctx.fill();ctx.strokeStyle='#2C1810';ctx.lineWidth=1.5;ctx.stroke();}}if(label){ctx.font='bold 12px Nunito';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.strokeStyle='#2C1810';ctx.lineWidth=3;ctx.strokeText(label,x+w/2,y+h+15);ctx.fillText(label,x+w/2,y+h+15);}}
+function drawBench(x,y){ctx.fillStyle='#8B6914';ctx.beginPath();ctx.roundRect(x-20,y,40,8,3);ctx.fill();ctx.strokeStyle='#2C1810';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#6B4F0F';ctx.fillRect(x-15,y+8,6,12);ctx.fillRect(x+9,y+8,6,12);}
+function drawLamp(x,y){ctx.strokeStyle='#5C4030';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-32);ctx.stroke();ctx.fillStyle='#FFE566';ctx.beginPath();ctx.arc(x,y-32,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#2C1810';ctx.lineWidth=1.5;ctx.stroke();}
+
+function drawChar(x,y,frame){
+  const mood=S.stress>70?'stressed':S.happiness>60?'happy':'neutral';
+  const bob=Math.sin(frame*.32)*(walking?3:0),leg=Math.sin(frame*.32)*(walking?10:0),arm=Math.sin(frame*.32)*(walking?8:0);
+  ctx.save();ctx.translate(x,y);
+  ctx.beginPath();ctx.ellipse(0,2,13,4,0,0,Math.PI*2);ctx.fillStyle='rgba(44,24,16,0.22)';ctx.fill();
+  ctx.fillStyle='#2C1810';ctx.beginPath();ctx.ellipse(-6+leg*.45,26+bob,8,5,.1,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(6-leg*.45,26-bob,8,5,-.1,0,Math.PI*2);ctx.fill();
+  ctx.lineCap='round';
+  ctx.strokeStyle='#1a0e00';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-5,11);ctx.lineTo(-6+leg*.45,25+bob);ctx.stroke();ctx.strokeStyle='#3D2518';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-5,11);ctx.lineTo(-6+leg*.45,25+bob);ctx.stroke();
+  ctx.strokeStyle='#1a0e00';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(5,11);ctx.lineTo(6-leg*.45,25-bob);ctx.stroke();ctx.strokeStyle='#4A2E1A';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(5,11);ctx.lineTo(6-leg*.45,25-bob);ctx.stroke();
+  ctx.fillStyle='#D63031';ctx.beginPath();ctx.roundRect(-19,-13,10,17,5);ctx.fill();ctx.strokeStyle='#2C1810';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle=mood==='stressed'?'#c0392b':'#2980b9';ctx.beginPath();ctx.roundRect(-12,-15,24,28,6);ctx.fill();ctx.strokeStyle='#2C1810';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.strokeStyle='#1a0e00';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-10,-7);ctx.lineTo(-16,4-arm);ctx.stroke();ctx.strokeStyle='#2980b9';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-10,-7);ctx.lineTo(-16,4-arm);ctx.stroke();ctx.fillStyle='#FFD9A0';ctx.strokeStyle='#2C1810';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(-16,5-arm,5,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#1a0e00';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(10,-7);ctx.lineTo(16,4+arm);ctx.stroke();ctx.strokeStyle='#1a6b9a';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(10,-7);ctx.lineTo(16,4+arm);ctx.stroke();ctx.fillStyle='#FFD9A0';ctx.strokeStyle='#2C1810';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(16,5+arm,5,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#FFD9A0';ctx.fillRect(-4,-19,8,6);
+  ctx.fillStyle='#FFD9A0';ctx.beginPath();ctx.roundRect(-13,-42,26,26,10);ctx.fill();ctx.strokeStyle='#2C1810';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.fillStyle='#FFCA8A';ctx.strokeStyle='#2C1810';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(-13,-30,4.5,7,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(13,-30,4.5,7,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#2C1810';ctx.beginPath();ctx.roundRect(-13,-44,26,14,[10,10,0,0]);ctx.fill();ctx.beginPath();ctx.moveTo(-4,-44);ctx.quadraticCurveTo(0,-53,4,-44);ctx.fill();ctx.fillStyle='#4a2e18';ctx.beginPath();ctx.roundRect(-8,-44,10,5,[5,5,0,0]);ctx.fill();
+  const ey=-29;
+  if(mood==='happy'){ctx.strokeStyle='#2C1810';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.arc(-5,ey+1,3.5,Math.PI,0);ctx.stroke();ctx.beginPath();ctx.arc(5,ey+1,3.5,Math.PI,0);ctx.stroke();}
+  else if(mood==='stressed'){ctx.fillStyle='#2C1810';ctx.beginPath();ctx.ellipse(-5,ey,3.2,5,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(5,ey,3.2,5,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#2C1810';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-8,ey-7);ctx.lineTo(-2,ey-5);ctx.stroke();ctx.beginPath();ctx.moveTo(8,ey-7);ctx.lineTo(2,ey-5);ctx.stroke();}
+  else{ctx.fillStyle='#2C1810';ctx.beginPath();ctx.ellipse(-5,ey,3,4.5,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(5,ey,3,4.5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-4,ey-1,1.5,1.5,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(6,ey-1,1.5,1.5,0,0,Math.PI*2);ctx.fill();}
+  ctx.strokeStyle='#2C1810';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(-10,ey-5.5,9,9,3);ctx.stroke();ctx.beginPath();ctx.roundRect(1,ey-5.5,9,9,3);ctx.stroke();ctx.beginPath();ctx.moveTo(-1,ey-2);ctx.lineTo(1,ey-2);ctx.stroke();
+  ctx.strokeStyle='#2C1810';ctx.lineWidth=1.8;ctx.lineCap='round';
+  if(mood==='happy'){ctx.beginPath();ctx.arc(0,-21,4,.15,Math.PI-.15);ctx.stroke();}
+  else if(mood==='stressed'){ctx.beginPath();ctx.arc(0,-18,3.5,Math.PI+.3,-.3);ctx.stroke();}
+  else{ctx.beginPath();ctx.moveTo(-3,-21);ctx.lineTo(3,-21);ctx.stroke();}
+  ctx.restore();
+}
+
+function drawScene(){
+  const groundY=Math.floor(H*.63);
+  const skyG=ctx.createLinearGradient(0,0,0,groundY);skyG.addColorStop(0,'#4A90C8');skyG.addColorStop(1,'#B8DEFA');ctx.fillStyle=skyG;ctx.fillRect(0,0,W,groundY);
+  ctx.fillStyle='#FFE066';ctx.beginPath();ctx.arc(W*.84,62,34,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#F5C518';ctx.lineWidth=3;ctx.stroke();
+  ctx.strokeStyle='rgba(255,220,80,0.4)';ctx.lineWidth=2;for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(W*.84+Math.cos(a)*40,62+Math.sin(a)*40);ctx.lineTo(W*.84+Math.cos(a)*56,62+Math.sin(a)*56);ctx.stroke();}
+  clouds.forEach(c=>drawCloud(c.x,c.y,c.w));
+  const gG=ctx.createLinearGradient(0,groundY,0,H);gG.addColorStop(0,'#7DB54F');gG.addColorStop(.25,'#5D8A3C');gG.addColorStop(1,'#3D6020');ctx.fillStyle=gG;ctx.fillRect(0,groundY,W,H-groundY);
+  const pG=ctx.createLinearGradient(0,groundY-18,0,groundY+36);pG.addColorStop(0,'#D4B896');pG.addColorStop(1,'#B89870');ctx.fillStyle=pG;ctx.beginPath();ctx.moveTo(0,groundY-12);ctx.bezierCurveTo(W*.2,groundY-16,W*.55,groundY-6,W,groundY-9);ctx.lineTo(W,groundY+32);ctx.lineTo(0,groundY+32);ctx.fill();
+  ctx.strokeStyle='rgba(180,150,100,0.6)';ctx.lineWidth=2;ctx.setLineDash([22,16]);ctx.beginPath();ctx.moveTo(0,groundY+7);ctx.lineTo(W,groundY+5);ctx.stroke();ctx.setLineDash([]);
+  const bx=(bgOffset*.14)%W;
+  [{rx:.04,w:92,h:108,col:'#F5E6C8',lbl:'ADMIN'},{rx:.21,w:112,h:140,col:'#E8D5B7',lbl:'LIBRARY'},{rx:.45,w:86,h:102,col:'#D4E8C2',lbl:'HOSTEL'},{rx:.66,w:104,h:132,col:'#C8D8E8',lbl:'CANTEEN'},{rx:.87,w:78,h:92,col:'#F0D8C0',lbl:'DEPT'}].forEach(b=>{const bxp=-bx+W*b.rx;drawBuilding(bxp,groundY-b.h,b.w,b.h,b.col,b.lbl);drawBuilding(bxp+W,groundY-b.h,b.w,b.h,b.col,'');drawBuilding(bxp-W,groundY-b.h,b.w,b.h,b.col,'');});
+  [.1,.3,.54,.74,.92].forEach((rx,i)=>{drawTree(W*rx-bgOffset*.055,groundY,[58,68,52,62,55][i]);drawTree(W*rx-bgOffset*.055+W,groundY,[58,68,52,62,55][i]);});
+  [.24,.62].forEach(rx=>drawBench(W*rx-bgOffset*.04,groundY+4));
+  [.16,.42,.7,.88].forEach(rx=>drawLamp(W*rx-bgOffset*.05,groundY));
+  for(let i=0;i<10;i++){const fx=(W*.095*i+40-bgOffset*.03)%W,fy=groundY+2+Math.sin(i*1.7)*4;ctx.fillStyle=['#FF6B6B','#FFD93D','#FF9FF3','#54A0FF','#6BCB77'][i%5];ctx.beginPath();ctx.arc(fx,fy,4,0,Math.PI*2);ctx.fill();}
+  ctx.save();if(walkDir===-1){ctx.scale(-1,1);ctx.translate(-W,0);}drawChar(walkDir===-1?W-charX:charX,groundY+2,charWalk);ctx.restore();
+}
+
+let lastT=0;
+function loop(ts){
+  const dt=(ts-lastT)/16;lastT=ts;animT=ts;
+  clouds.forEach(c=>{c.x+=c.s*dt;if(c.x>W+120)c.x=-130;});
+  if(walking){charWalk+=dt/16;charX+=walkDir*2.4;bgOffset+=1.5;if(walkDir===1&&charX>=charTargetX){charX=charTargetX;walking=false;onArrived();}else if(walkDir===-1&&charX<=charTargetX){charX=charTargetX;walking=false;onArrived();}}
+  drawScene();requestAnimationFrame(loop);
+}
+function onArrived(){if(phase==='walking'){phase='arrived';setTimeout(()=>showEv(),300);}}
+
+// ══════════════════════════════════════
+// GAME FLOW
+// ══════════════════════════════════════
+function startGame(){
+  document.getElementById('welcome').style.display='none';
+  document.getElementById('hud').style.display='flex';
+  document.getElementById('ai-tog').style.display='block';
+  evList=pickEvents(1);evIdx=0;updateHUD();beginWalk();
+}
+function beginWalk(){
+  charX=-50;charTargetX=W*.25+Math.random()*W*.1;walkDir=1;walking=true;phase='walking';
+  document.getElementById('ev-panel').style.display='none';
+  document.getElementById('walk-hint').style.display='block';
+  document.getElementById('walk-hint').textContent=`🎒 Semester ${S.semester} — heading to campus...`;
+}
+function walkNext(){
+  if(evIdx>=evList.length){if(S.semester>=8){showResult();return;}S.semester++;showSemTrans();return;}
+  document.getElementById('walk-hint').style.display='none';
+  if(charX>W*.75){charX=-50;bgOffset+=300;}
+  charTargetX=Math.min(W*.75,charX+120+Math.random()*80);walkDir=1;walking=true;phase='walking';
+}
+
+// ══════════════════════════════════════
+// DEBT REPAYMENT WIDGET
+// ══════════════════════════════════════
+function updateDebtWidget(){
+  const w=document.getElementById('debt-widget');
+  if(S.debt<=0){w.style.display='none';return;}
+  w.style.display='block';
+  document.getElementById('dw-amt').textContent=`₹${S.debt.toLocaleString('en-IN')}`;
+  const ccBtn=document.getElementById('dw-pay-cc');
+  ccBtn.style.display=hasCreditCard?'block':'none';
+  const canFull=S.balance>=S.debt, canHalf=S.balance>=Math.ceil(S.debt/2), canMin=S.balance>=500;
+  document.getElementById('dw-pay-full').className='dw-btn'+(canFull?'':' disabled');
+  document.getElementById('dw-pay-half').className='dw-btn'+(canHalf?'':' disabled');
+  document.getElementById('dw-pay-min').className='dw-btn'+(canMin?'':' disabled');
+}
+
+function repayDebt(type){
+  if(S.debt<=0)return;
+  let paid=0,msg='',ico='';
+  if(type==='full'){
+    if(S.balance<S.debt){showToast('❌','Not enough savings to pay in full!');return;}
+    paid=S.debt;S.balance-=paid;S.debt=0;ico='🎉';msg=`Paid off full debt of ₹${paid.toLocaleString('en-IN')}! Debt-free! 🎊`;
+    S.stress=Math.max(0,S.stress-10);S.happiness=Math.min(100,S.happiness+8);
+  } else if(type==='half'){
+    const half=Math.ceil(S.debt/2);
+    if(S.balance<half){showToast('❌','Not enough savings to pay half!');return;}
+    paid=half;S.balance-=paid;S.debt=Math.max(0,S.debt-paid);ico='💸';msg=`Paid ₹${paid.toLocaleString('en-IN')} — debt reduced to ₹${S.debt.toLocaleString('en-IN')}`;
+    S.stress=Math.max(0,S.stress-5);
+  } else if(type==='min'){
+    if(S.balance<500){showToast('❌','Need at least ₹500 for minimum payment!');return;}
+    paid=Math.min(500,S.debt);S.balance-=paid;S.debt=Math.max(0,S.debt-paid);ico='✅';msg=`Minimum payment ₹${paid} made. Remaining debt: ₹${S.debt.toLocaleString('en-IN')}`;
+  } else if(type==='cc'){
+    // use credit card to pay debt — adds to CC debt
+    if(!hasCreditCard){return;}
+    paid=Math.min(S.debt,15000);S.debt=Math.max(0,S.debt-paid);
+    // credit card shifts debt type — still tracked as debt
+    ico='🟣';msg=`Shifted ₹${paid.toLocaleString('en-IN')} to credit card. Watch the 36% APR!`;
+    S.stress=Math.max(0,S.stress-3);
+  }
+  updateHUD();updateDebtWidget();showToast(ico,msg);
+  // auto-open AI to comment
+  if(!aiOpen&&type==='full'){
+    setTimeout(()=>{toggleAI();addAlertMsg(`🎊 Amazing! You just cleared ₹${paid.toLocaleString('en-IN')} of debt. That's huge — being debt-free reduces your financial stress significantly. Keep that discipline!`);},500);
+  }
+}
+
+// ══════════════════════════════════════
+// EVENTS — EXPANDED (5-6 per semester)
+// ══════════════════════════════════════
+const EV={
+  // ── SEMESTER 1 ──
+  hostel_setup:{icon:'🛏️',title:'Hostel Setup',desc:'Welcome! Your room is bare. How do you set up your new home?',sems:[1],aiHint:true,
+    choices:[{l:'Luxury furniture (₹8k)',money:-8000,stress:-5,happy:15,grades:0,debt:0},{l:'Basic essentials (₹2k)',money:-2000,stress:0,happy:5,grades:0,debt:0},{l:'Borrow from seniors',money:0,stress:5,happy:2,grades:0,debt:0},{l:'Buy on EMI',money:0,stress:3,happy:10,grades:0,debt:6000}]},
+  freshers_party:{icon:'🎉',title:'Freshers Party Night',desc:'The seniors are throwing an epic freshers bash. What\'s your move?',sems:[1],
+    choices:[{l:'Go all out (₹1,500)',money:-1500,stress:-10,happy:20,grades:-2,debt:0},{l:'Attend, keep it chill',money:-300,stress:-5,happy:10,grades:0,debt:0},{l:'Volunteer & earn ₹500',money:500,stress:5,happy:8,grades:0,debt:0},{l:'Skip — hit the books',money:0,stress:3,happy:-5,grades:5,debt:0}]},
+  textbooks_s1:{icon:'📚',title:'Semester 1 Books',desc:'Classes start Monday. You need study materials.',sems:[1],
+    choices:[{l:'All new textbooks (₹4k)',money:-4000,stress:-5,happy:0,grades:10,debt:0},{l:'Second-hand books (₹1.5k)',money:-1500,stress:0,happy:0,grades:6,debt:0},{l:'Borrow from library',money:0,stress:5,happy:0,grades:4,debt:0},{l:'Free PDFs only',money:0,stress:0,happy:2,grades:2,debt:0}]},
+  food_s1:{icon:'🍛',title:'Monthly Food Budget',desc:'Semester 1 and already stretching your ₹10,000. How do you eat?',sems:[1],
+    choices:[{l:'Eat out daily (₹5k)',money:-5000,stress:-5,happy:12,grades:0,debt:0},{l:'Canteen + treats (₹2.5k)',money:-2500,stress:0,happy:6,grades:0,debt:0},{l:'Cook in hostel (₹1.2k)',money:-1200,stress:5,happy:-2,grades:2,debt:0},{l:'Mess food only (₹800)',money:-800,stress:0,happy:-5,grades:2,debt:0}]},
+  ragging_fine:{icon:'😤',title:'Ragging Incident Fine',desc:'You witnessed ragging and reported it. The college asks for an admin fee of ₹800 to process the complaint. Do you pay?',sems:[1],
+    choices:[{l:'Pay the ₹800 fee',money:-800,stress:5,happy:5,grades:3,debt:0},{l:'Drop the complaint',money:0,stress:15,happy:-10,grades:0,debt:0},{l:'Tell parents — they pay',money:0,stress:8,happy:5,grades:3,debt:0}]},
+  club_fee:{icon:'🎭',title:'College Clubs Fair',desc:'Multiple clubs are recruiting. Drama, coding club, sports — all have membership fees. Which do you join?',sems:[1],
+    choices:[{l:'Coding Club (₹1k) — resume',money:-1000,stress:8,happy:8,grades:5,debt:0},{l:'Sports Club (₹600) — health',money:-600,stress:-10,happy:12,grades:2,debt:0},{l:'Drama Club (₹400) — fun',money:-400,stress:-8,happy:15,grades:0,debt:0},{l:'Skip all clubs',money:0,stress:0,happy:-5,grades:0,debt:0}]},
+
+  // ── SEMESTER 2 ──
+  bicycle_event:{icon:'🚲',title:'Transportation Decision',desc:'Bus pass costs ₹3,000/semester. A second-hand bicycle is ₹4,000 but saves every month after!',sems:[2],
+    choices:[{l:'Buy bicycle (₹4k)',money:-4000,stress:-5,happy:8,grades:2,debt:0},{l:'Buy bus pass (₹3k)',money:-3000,stress:-2,happy:2,grades:0,debt:0},{l:'Walk everywhere',money:0,stress:10,happy:-5,grades:0,debt:0}]},
+  credit_card_offer:{icon:'💳',title:'Credit Card Offer!',desc:'A bank rep is here! Student card: ₹30k limit, 0% for 6 months, 5% cashback.\n\n⚠️ After 6 months: 36% p.a. interest!',sems:[2,3],aiHint:true,
+    choices:[{l:'Accept (emergencies only)',money:0,stress:-5,happy:5,grades:0,debt:0,cc:true},{l:'Accept & spend freely',money:12000,stress:-3,happy:15,grades:0,debt:18000,cc:true},{l:'Decline — stay debt-free',money:0,stress:0,happy:0,grades:0,debt:0}]},
+  textbooks_s2:{icon:'📚',title:'Sem 2 Study Materials',desc:'New semester, new subjects. Same problem — textbooks cost money.',sems:[2,3,4,5,6,7,8],
+    choices:[{l:'Buy new (₹4k)',money:-4000,stress:-5,happy:0,grades:10,debt:0},{l:'Second-hand (₹1.5k)',money:-1500,stress:0,happy:0,grades:6,debt:0},{l:'Library only',money:0,stress:5,happy:0,grades:4,debt:0},{l:'PDFs + notes from seniors',money:0,stress:0,happy:2,grades:3,debt:0}]},
+  roommate_drama:{icon:'😠',title:'Roommate Drama',desc:'Your roommate plays loud music till 3am, wrecking your sleep and study schedule. What do you do?',sems:[2,4,6],
+    choices:[{l:'Confront them directly',money:0,stress:15,happy:-8,grades:5,debt:0},{l:'Request a room change (₹2k fee)',money:-2000,stress:-10,happy:10,grades:8,debt:0},{l:'Wear earphones & ignore',money:-500,stress:8,happy:-5,grades:-3,debt:0},{l:'Stay up and hang with them',money:0,stress:5,happy:15,grades:-8,debt:0}]},
+  exam_prep:{icon:'📝',title:'Exam Week Crunch',desc:'Exams in 5 days. You\'ve barely studied. How do you prepare?',sems:[2,3,4,5,6,7],
+    choices:[{l:'Buy notes + hire tutor (₹3k)',money:-3000,stress:10,happy:-5,grades:15,debt:0},{l:'Study hard — solo grind',money:0,stress:18,happy:-8,grades:10,debt:0},{l:'Group study with friends',money:-300,stress:5,happy:5,grades:8,debt:0},{l:'Give up — pray for passing',money:0,stress:5,happy:5,grades:-5,debt:0}]},
+  phone_bill:{icon:'📱',title:'Massive Phone Bill',desc:'You went over your data limit streaming. Bill is ₹2,800 — way over your ₹400 budget.',sems:[2,3,4,5,6],
+    choices:[{l:'Pay full bill (₹2.8k)',money:-2800,stress:8,happy:-3,grades:0,debt:0},{l:'Switch to cheaper plan (₹500)',money:-500,stress:3,happy:-8,grades:2,debt:0},{l:'Borrow from friend',money:0,stress:12,happy:-5,grades:0,debt:2800},{l:'Ask parents to pay',money:0,stress:5,happy:3,grades:0,debt:0}]},
+  food_s2:{icon:'🍛',title:'Sem 2 Food Budget',desc:'Allowance came in. But rent hike at the mess means food is more expensive now.',sems:[2],
+    choices:[{l:'Eat out more often (₹4k)',money:-4000,stress:-5,happy:10,grades:0,debt:0},{l:'Canteen standard (₹2.5k)',money:-2500,stress:0,happy:5,grades:0,debt:0},{l:'Cook everything (₹1k)',money:-1000,stress:8,happy:-3,grades:2,debt:0},{l:'Hostel mess only (₹800)',money:-800,stress:0,happy:-6,grades:2,debt:0}]},
+
+  // ── SEMESTER 3 ──
+  laptop_problem:{icon:'💻',title:'Laptop Crisis!',desc:'Your laptop crashes mid-assignment, losing all your work. This keeps happening.',sems:[3,4],aiHint:true,
+    choices:[{l:'New laptop (₹55k — loan)',money:0,stress:5,happy:15,grades:8,debt:45000},{l:'Repair it (₹3k)',money:-3000,stress:5,happy:2,grades:3,debt:0},{l:'Use college computers',money:0,stress:12,happy:-5,grades:2,debt:0},{l:'Buy refurbished (₹18k)',money:-18000,stress:0,happy:10,grades:7,debt:0}]},
+  internship_s3:{icon:'🏢',title:'Internship Offer!',desc:'A startup offers a 2-month paid internship ₹12,000/month. But it means missing some classes.',sems:[3,4,5],
+    choices:[{l:'Accept full-time',money:24000,stress:22,happy:10,grades:-8,debt:0},{l:'Accept part-time (₹6k/mo)',money:12000,stress:12,happy:6,grades:-3,debt:0},{l:'Decline — studies first',money:0,stress:-8,happy:-5,grades:12,debt:0}]},
+  freelance_small:{icon:'💼',title:'Small Freelance Gig',desc:'A classmate needs a 3-page website for their dad\'s shop. Offers ₹3,500 for the weekend.',sems:[3,4,5,6],aiHint:true,
+    choices:[{l:'Accept (₹3.5k, 1 weekend)',money:3500,stress:12,happy:8,grades:-2,debt:0},{l:'Negotiate for ₹5k',money:0,stress:5,happy:0,grades:0,rand:true,wm:5000,wt:'They agreed! ₹5,000 earned! 💪',fm:0,ft:'They said no. You missed the gig.'},{l:'Decline politely',money:0,stress:0,happy:-2,grades:3,debt:0}]},
+  unexpected_medical:{icon:'🏥',title:'Health Emergency',desc:'High fever, hospital visit required immediately. No time to shop around.',sems:[3,5,7],
+    choices:[{l:'Private hospital (₹8k)',money:-8000,stress:-15,happy:5,grades:2,debt:0},{l:'College health center (₹500)',money:-500,stress:-8,happy:2,grades:2,debt:0},{l:'Self-medicate & rest',money:-200,stress:5,happy:-8,grades:-6,debt:0},{l:'Take loan for treatment',money:0,stress:3,happy:3,grades:2,debt:7000}]},
+  investment_start:{icon:'📈',title:'First Investment Chance',desc:'Your senior says a mutual fund has returned 22% this year. Small amounts welcome.',sems:[3,4,5,6],aiHint:true,
+    choices:[{l:'Invest ₹5,000 (cautious)',money:0,stress:5,happy:2,grades:0,rand:true,wm:6200,wt:'22% return! ₹6,200 back! 📈',fm:-4000,ft:'Market dipped. Lost ₹1,000. It happens!'},{l:'Invest ₹2,000 (safe bet)',money:0,stress:2,happy:1,grades:0,rand:true,wm:2500,wt:'+₹500 profit! Small but real! 📊',fm:-1500,ft:'Slight loss. Nothing major.'},{l:'Don\'t invest',money:0,stress:0,happy:0,grades:0,debt:0}]},
+  unexpected_expense:{icon:'😱',title:'Unexpected Expense!',desc:'Your phone screen shattered AND your bag was stolen the same week. Total damage: ₹6,500.',sems:[3,5,7],
+    choices:[{l:'Pay from savings',money:-6500,stress:15,happy:-10,grades:-3,debt:0},{l:'Short-term loan',money:0,stress:8,happy:-5,grades:-2,debt:7000},{l:'Insurance claim',money:0,stress:10,happy:0,grades:0,rand:true,wm:4500,wt:'Claim approved! Got ₹4,500 back ✅',fm:-2000,ft:'Claim denied. Paid ₹2,000 out of pocket.'},{l:'Ask parents for help',money:6500,stress:5,happy:3,grades:0,debt:0}]},
+
+  // ── SEMESTER 4 ──
+  gadget_temptation:{icon:'📱',title:'Gadget Temptation',desc:'New flagship phone dropped. Your current phone works fine but this one is incredible!',sems:[4,5,6],
+    choices:[{l:'Buy new phone (₹28k)',money:-28000,stress:-5,happy:18,grades:-3,debt:0},{l:'Buy refurbished (₹12k)',money:-12000,stress:-2,happy:10,grades:0,debt:0},{l:'Stick with current phone',money:0,stress:2,happy:-2,grades:3,debt:0},{l:'Buy on EMI',money:0,stress:4,happy:16,grades:-2,debt:24000}]},
+  trip_event:{icon:'🏖️',title:"Friends' Goa Trip!",desc:'Your squad is planning an epic Goa road trip. FOMO is at critical levels. 3 days, next weekend.',sems:[4,6],
+    choices:[{l:'Go all out (₹12k)',money:-12000,stress:-20,happy:25,grades:-3,debt:0},{l:'Join budget version (₹5k)',money:-5000,stress:-12,happy:15,grades:-1,debt:0},{l:'Skip — save money',money:0,stress:5,happy:-12,grades:5,debt:0},{l:'Go on CC debt',money:0,stress:-15,happy:22,grades:-2,debt:11000}]},
+  scholarship_chance:{icon:'🏆',title:'Scholarship Application',desc:'Your college offers a merit-cum-means scholarship. Deadline in 2 days. It requires a fee of ₹200 to apply.',sems:[4,6,8],
+    choices:[{l:'Apply! (₹200 fee)',money:-200,stress:10,happy:3,grades:3,rand:true,wm:15000,wt:'Scholarship approved! ₹15,000 awarded! 🎊',fm:-200,ft:'Application rejected. ₹200 lost but experience gained.'},{l:'Skip — no time',money:0,stress:0,happy:-5,grades:0,debt:0}]},
+  side_hustle:{icon:'🛒',title:'Side Hustle Opportunity',desc:'A friend proposes selling college merch together — hoodies, mugs. Needs ₹3,000 upfront investment each.',sems:[4,5,6],
+    choices:[{l:'Invest & partner up (₹3k)',money:0,stress:12,happy:8,grades:-4,rand:true,wm:9000,wt:'Sold out! ₹9,000 back — ₹6k profit! 🤑',fm:-1500,ft:'Didn\'t sell well. Lost ₹1,500. Tough lesson.'},{l:'Help promote (no money)',money:1500,stress:5,happy:6,grades:-2,debt:0},{l:'Skip entirely',money:0,stress:0,happy:0,grades:2,debt:0}]},
+  food_s4:{icon:'🍛',title:'Food Budget Pressure',desc:'Your food costs have crept up. Canteen raised prices. Time to reassess.',sems:[4,5],
+    choices:[{l:'Accept the higher prices',money:-3500,stress:0,happy:5,grades:0,debt:0},{l:'Meal prep on weekends',money:-1000,stress:8,happy:-2,grades:2,debt:0},{l:'Split meals with a friend',money:-1500,stress:-3,happy:8,grades:0,debt:0},{l:'Skip lunch regularly',money:-600,stress:5,happy:-10,grades:-4,debt:0}]},
+  exam_cheat_pressure:{icon:'😰',title:'Exam Pressure & Temptation',desc:'Major exam tomorrow. A classmate offers you the question paper for ₹2,000. Rumour is it\'s real.',sems:[4,5,6,7],
+    choices:[{l:'Buy the paper (₹2k)',money:-2000,stress:-10,happy:10,grades:0,rand:true,wm:0,wt:'Paper was wrong — wasted money and almost got caught!',fm:-2000,ft:'Caught by invigilator. Grade 0 + ₹5,000 fine!',fine:5000},{l:'Study hard instead',money:0,stress:20,happy:-5,grades:12,debt:0},{l:'Report the classmate',money:0,stress:10,happy:3,grades:8,debt:0}]},
+
+  // ── SEMESTER 5 ──
+  big_internship:{icon:'🏢',title:'Big Company Internship',desc:'A top firm offers ₹20,000/month internship — 3 months. But it\'s in another city. Relocation costs ₹8,000.',sems:[5,6],
+    choices:[{l:'Accept — relocate!',money:52000,stress:25,happy:12,grades:-10,debt:0},{l:'Negotiate remote work',money:0,stress:10,happy:5,grades:0,rand:true,wm:30000,wt:'They agreed to remote! ₹30,000 over 2 months! 🎯',fm:0,ft:'They said no. Position went to someone else.'},{l:'Decline — stay local',money:0,stress:-8,happy:-5,grades:15,debt:0}]},
+  stock_market:{icon:'📊',title:'Stock Market Buzz!',desc:'Everyone is making money on stocks. Your friend claims a pharma stock will double. You have ₹15,000.',sems:[5,6,7,8],aiHint:true,
+    choices:[{l:'ALL IN (₹15k) 🎰',money:0,stress:15,happy:5,grades:-3,rand:true,wm:30000,wt:'Stock doubled!! +₹30,000! 🤑 Legend!',fm:-12000,ft:'Stock crashed. Lost ₹12,000. Never go all in!'},{l:'Invest 25% (₹3.75k)',money:0,stress:6,happy:2,grades:0,rand:true,wm:7500,wt:'Smart bet paid off! +₹7,500 🎯',fm:-3000,ft:'Lost ₹3,000. Diversify next time.'},{l:'Index fund instead',money:-5000,stress:2,happy:3,grades:0,debt:0},{l:'Keep in savings',money:0,stress:0,happy:0,grades:0,debt:0}]},
+  online_course:{icon:'🎓',title:'Certification Course',desc:'A Python/ML certification (Coursera) could boost your resume significantly for placement season.',sems:[5,6,7],
+    choices:[{l:'Full enroll + complete (₹3k)',money:-3000,stress:10,happy:5,grades:6,debt:0},{l:'Audit for free',money:0,stress:3,happy:3,grades:3,debt:0},{l:'Skip — focus on college',money:0,stress:0,happy:0,grades:2,debt:0}]},
+  family_gift:{icon:'🎁',title:'Unexpected Family Gift!',desc:'Relatives visited and left you ₹10,000! Windfall! What do you do with it?',sems:[5,7],
+    choices:[{l:'Save all of it',money:10000,stress:-5,happy:5,grades:0,debt:0},{l:'Save half, spend half',money:5000,stress:-3,happy:12,grades:0,debt:0},{l:'Pay off debt first',money:10000,stress:-12,happy:8,grades:0,debt:-10000},{l:'Treat yourself + friends',money:3000,stress:-12,happy:22,grades:0,debt:0}]},
+  laptop_upgrade:{icon:'💻',title:'Placement Season Prep',desc:'Placements are next year. You need a decent laptop with at least 16GB RAM. Your current one has 4GB.',sems:[5,6],
+    choices:[{l:'New laptop on loan (₹50k)',money:0,stress:5,happy:12,grades:6,debt:40000},{l:'Upgrade RAM (₹4k)',money:-4000,stress:3,happy:5,grades:3,debt:0},{l:'Use college lab systems',money:0,stress:15,happy:-8,grades:2,debt:0},{l:'Buy refurbished (₹20k)',money:-20000,stress:2,happy:8,grades:5,debt:0}]},
+  rent_hike:{icon:'🏠',title:'Hostel Rent Hike',desc:'College announced a 30% hostel rent hike mid-year. Old rent ₹4,000/mo, now ₹5,200. Extra ₹1,200/mo.',sems:[5,7],
+    choices:[{l:'Pay extra, stay put',money:-7200,stress:10,happy:-3,grades:0,debt:0},{l:'Move to PG (₹3k/mo, ₹5k deposit)',money:-23000,stress:15,happy:5,grades:0,debt:0},{l:'Find roommates, split costs',money:-4800,stress:5,happy:8,grades:0,debt:0},{l:'Apply for hostel rebate',money:0,stress:8,happy:2,grades:0,rand:true,wm:0,wt:'Rebate approved! Stay at old rent ✅',fm:-7200,ft:'Rebate rejected. Pay full hike.'}]},
+
+  // ── SEMESTER 6 ──
+  freelance_big:{icon:'💼',title:'Big Freelance Project',desc:'A company wants a full e-commerce site. 1 month. ₹25,000 offered upfront.',sems:[6,7],aiHint:true,
+    choices:[{l:'Accept solo (₹25k)',money:25000,stress:25,happy:10,grades:-10,debt:0},{l:'Negotiate ₹35k',money:0,stress:10,happy:5,grades:-5,rand:true,wm:35000,wt:'They agreed! ₹35,000! You\'re a negotiator! 💪',fm:20000,ft:'They lowered it to ₹20k. Still decent.'},{l:'Decline — final exams soon',money:0,stress:-5,happy:-3,grades:10,debt:0}]},
+  gaming_binge:{icon:'🎮',title:'Gaming Season',desc:'New semester, massive gaming releases. Steam + console sales are brutal on the wallet.',sems:[1,2,3,4,5,6],
+    choices:[{l:'Gaming setup + games (₹8k)',money:-8000,stress:-18,happy:22,grades:-8,debt:0},{l:'Buy 1 game (₹1.5k)',money:-1500,stress:-8,happy:10,grades:-2,debt:0},{l:'Wishlist only',money:0,stress:2,happy:3,grades:3,debt:0},{l:'Uninstall everything — study',money:0,stress:8,happy:-5,grades:8,debt:0}]},
+  placement_prep:{icon:'🎯',title:'Placement Preparation',desc:'Final placements are one year away. Seniors advise paid prep courses. DSA bootcamp is ₹12,000.',sems:[6,7],
+    choices:[{l:'Enroll in bootcamp (₹12k)',money:-12000,stress:15,happy:3,grades:15,debt:0},{l:'Self-study + YouTube',money:0,stress:12,happy:0,grades:10,debt:0},{l:'Study group + seniors',money:-500,stress:8,happy:6,grades:8,debt:0},{l:'It\'s too early — relax',money:0,stress:-5,happy:10,grades:-2,debt:0}]},
+  emi_trap:{icon:'⚠️',title:'EMI Spiral',desc:'Your EMIs from the phone and laptop are due simultaneously. Total EMI this month: ₹4,800. You only have ₹3,200.',sems:[6,7,8],
+    choices:[{l:'Pay all EMIs (take ₹1.6k loan)',money:0,stress:15,happy:-5,grades:0,debt:1600},{l:'Pay phone EMI only (₹2k)',money:-2000,stress:10,happy:-3,grades:0,debt:3000},{l:'Call bank for EMI pause',money:0,stress:12,happy:0,grades:0,rand:true,wm:0,wt:'Bank approved 1-month pause! Relief! ✅',fm:0,ft:'Bank denied. Penalty of ₹800 added.',fine:800},{l:'Ask parents urgently',money:4800,stress:8,happy:-8,grades:0,debt:0}]},
+  food_s6:{icon:'🍛',title:'Year 3 Food Strategy',desc:'You\'re in year 3. Your body craves good food, but the budget is tight.',sems:[6,7,8],
+    choices:[{l:'Zomato/Swiggy daily (₹5k)',money:-5000,stress:-8,happy:15,grades:0,debt:0},{l:'Canteen + cook weekends (₹2k)',money:-2000,stress:0,happy:5,grades:2,debt:0},{l:'Strict mess food (₹800)',money:-800,stress:3,happy:-8,grades:2,debt:0},{l:'Skip meals to save',money:0,stress:12,happy:-15,grades:-6,debt:0}]},
+  project_cost:{icon:'🔬',title:'Major Project Submission',desc:'Your semester project requires components, printing, and binding. Total: ₹2,800.',sems:[6,7,8],
+    choices:[{l:'Full quality submission',money:-2800,stress:-5,happy:5,grades:12,debt:0},{l:'Cut corners (₹1,200)',money:-1200,stress:5,happy:-2,grades:6,debt:0},{l:'Borrow equipment',money:-300,stress:10,happy:0,grades:8,debt:0},{l:'Skip project submission',money:0,stress:20,happy:-15,grades:-20,debt:0}]},
+
+  // ── SEMESTER 7 ──
+  placement_mock:{icon:'💻',title:'Mock Interview Prep',desc:'Placement season starts next semester. Mock interviews cost ₹3,000 per session.',sems:[7,8],
+    choices:[{l:'Book 2 mock sessions (₹6k)',money:-6000,stress:12,happy:3,grades:10,debt:0},{l:'1 session (₹3k)',money:-3000,stress:8,happy:2,grades:6,debt:0},{l:'Free YouTube prep',money:0,stress:10,happy:0,grades:4,debt:0},{l:'Rely on natural talent',money:0,stress:5,happy:5,grades:-2,debt:0}]},
+  big_purchase_regret:{icon:'💸',title:'Buyer\'s Remorse',desc:'That ₹28k phone you bought is costing ₹1,500/month EMI. Plus the battery died. Repair is ₹3,500.',sems:[7,8],
+    choices:[{l:'Pay repair (₹3.5k)',money:-3500,stress:8,happy:-3,grades:0,debt:0},{l:'Sell phone & buy basic one',money:8000,stress:-5,happy:-8,grades:2,debt:0},{l:'Use broken phone',money:0,stress:8,happy:-12,grades:-2,debt:0},{l:'Claim warranty (free!)',money:0,stress:5,happy:2,grades:0,rand:true,wm:3500,wt:'Warranty approved! Free repair! ✅',fm:-3500,ft:'Warranty expired. Pay repair cost.'}]},
+  savings_habit:{icon:'💰',title:'Build Savings Habit?',desc:'A fintech app offers to auto-save ₹500/month and invest it at 8% p.a. Simple, but locks your money.',sems:[7,8],
+    choices:[{l:'Start auto-saving (₹500/mo)',money:-3000,stress:-5,happy:5,grades:2,debt:0},{l:'Invest ₹3k lumpsum',money:0,stress:3,happy:2,grades:0,rand:true,wm:4500,wt:'Great returns! ₹4,500 after 6 months! 📈',fm:-3000,ft:'Market dropped. Lost ₹3,000. Timing matters.'},{l:'Save manually',money:2000,stress:2,happy:3,grades:0,debt:0},{l:'Spend it — YOLO',money:-3000,stress:-10,happy:18,grades:-3,debt:0}]},
+  final_project_cost:{icon:'📋',title:'Final Year Project',desc:'Your major final-year project needs hardware, components, and cloud credits. Budget: ₹8,000–₹15,000.',sems:[7,8],
+    choices:[{l:'Full budget project (₹15k)',money:-15000,stress:10,happy:5,grades:20,debt:0},{l:'Mid-range effort (₹8k)',money:-8000,stress:8,happy:3,grades:14,debt:0},{l:'Software-only project (₹2k)',money:-2000,stress:5,happy:2,grades:8,debt:0},{l:'Borrow/share equipment',money:-1000,stress:12,happy:1,grades:10,debt:0}]},
+  stress_crisis:{icon:'😰',title:'Stress Overload',desc:'Placements, project, backlogs — everything hits at once. You\'re barely sleeping.',sems:[7,8],
+    choices:[{l:'Take a therapy session (₹2k)',money:-2000,stress:-25,happy:15,grades:5,debt:0},{l:'Weekend trip with friends (₹4k)',money:-4000,stress:-18,happy:20,grades:-3,debt:0},{l:'Power through alone',money:0,stress:25,happy:-15,grades:5,debt:0},{l:'Take a week off studies',money:0,stress:-15,happy:12,grades:-8,debt:0}]},
+  emergency_fund:{icon:'🚑',title:'Family Emergency',desc:'Your parent had a medical emergency. They need ₹15,000 urgently. You have this in savings.',sems:[7],
+    choices:[{l:'Send all ₹15,000',money:-15000,stress:20,happy:-8,grades:-5,debt:0},{l:'Send ₹8,000 + take loan',money:-8000,stress:15,happy:-3,grades:-3,debt:7000},{l:'Send ₹5,000 + ask relatives',money:-5000,stress:12,happy:0,grades:0,debt:0},{l:'Can\'t send — college expenses',money:0,stress:30,happy:-20,grades:-5,debt:0}]},
+
+  // ── SEMESTER 8 ──
+  placement_final:{icon:'🎯',title:'Campus Placement Round',desc:'Your dream company is here for placements! Suit needed (₹4k), prep classes (₹5k). You have one shot.',sems:[8],
+    choices:[{l:'Full prep + good suit (₹9k)',money:-9000,stress:15,happy:5,grades:10,rand:true,wm:60000,wt:'OFFER LETTER! ₹6 LPA package! 🎊 You did it!',fm:0,ft:'Didn\'t clear. Interviews continue next round.'},{l:'Prep only, borrow suit',money:-5000,stress:12,happy:3,grades:8,rand:true,wm:60000,wt:'Got the job! Hard work paid off! 💪',fm:0,ft:'Missed this round. Next opportunity.'},{l:'Walk in as-is',money:0,stress:20,happy:0,grades:5,rand:true,wm:60000,wt:'Confidence carried you! Offer received! 😎',fm:0,ft:'Lack of prep showed. Better luck next round.'}]},
+  final_exams:{icon:'📝',title:'Final Semester Exams',desc:'Your last exams ever. How do you prepare for the finish line?',sems:[8],
+    choices:[{l:'Study hard + hire tutors (₹5k)',money:-5000,stress:15,happy:-3,grades:18,debt:0},{l:'Dedicated self-study',money:0,stress:18,happy:-5,grades:12,debt:0},{l:'Group study',money:-300,stress:8,happy:8,grades:10,debt:0},{l:'Minimal effort',money:0,stress:-5,happy:10,grades:-5,debt:0}]},
+  debt_clearance:{icon:'💳',title:'Clear Debts Before Graduating',desc:'You\'re almost done. Any outstanding debt will follow you into your career. Time to clear the slate?',sems:[8],aiHint:true,
+    choices:[{l:'Pay all debt now',money:0,stress:-15,happy:15,grades:0,debt:-99999},{l:'Pay half this month',money:0,stress:-8,happy:8,grades:0,debt:-99998},{l:'Defer to after job',money:0,stress:5,happy:3,grades:0,debt:0},{l:'Take personal loan to clear',money:0,stress:3,happy:10,grades:0,debt:0,rand:true,wm:0,wt:'Loan terms are good — cleared all debt! ✅',fm:0,ft:'High-interest personal loan. Still in debt.'}]},
+  farewell_party:{icon:'🥂',title:'Farewell & Graduation Party',desc:'Your batch is throwing a grand farewell. Kitty collection is ₹3,500 per person.',sems:[8],
+    choices:[{l:'Pay full & go all out (₹5k)',money:-5000,stress:-15,happy:25,grades:0,debt:0},{l:'Pay kitty (₹3.5k)',money:-3500,stress:-10,happy:18,grades:0,debt:0},{l:'Join but pay less (₹1k)',money:-1000,stress:-5,happy:10,grades:0,debt:0},{l:'Skip — saving for future',money:0,stress:5,happy:-8,grades:2,debt:0}]},
+  startup_idea:{icon:'🚀',title:'Startup Idea!',desc:'A classmate proposes a startup before you graduate. Needs ₹20,000 investment each. High risk, high reward.',sems:[8],
+    choices:[{l:'Invest ₹20k — co-founder',money:0,stress:20,happy:10,grades:-5,rand:true,wm:80000,wt:'MVP launched! Seed funding received! +₹80,000! 🚀',fm:-18000,ft:'Startup failed. Lost ₹18,000. But you tried!'},{l:'Invest ₹5k — small stake',money:0,stress:8,happy:5,grades:0,rand:true,wm:20000,wt:'Small win! Got ₹20,000 back! 📈',fm:-4500,ft:'Lost ₹4,500. Startups are risky.'},{l:'Wish them luck but decline',money:0,stress:0,happy:-3,grades:5,debt:0}]},
+};
+
+const POOLS={
+  1:['hostel_setup','freshers_party','textbooks_s1','food_s1','ragging_fine','club_fee'],
+  2:['bicycle_event','credit_card_offer','textbooks_s2','roommate_drama','exam_prep','phone_bill','food_s2'],
+  3:['laptop_problem','internship_s3','freelance_small','unexpected_medical','investment_start','unexpected_expense','exam_prep'],
+  4:['gadget_temptation','trip_event','scholarship_chance','side_hustle','food_s4','exam_cheat_pressure','textbooks_s2'],
+  5:['big_internship','stock_market','online_course','family_gift','laptop_upgrade','rent_hike','exam_prep'],
+  6:['freelance_big','gaming_binge','placement_prep','emi_trap','food_s6','project_cost','trip_event'],
+  7:['placement_mock','big_purchase_regret','savings_habit','final_project_cost','stress_crisis','emergency_fund','stock_market'],
+  8:['placement_final','final_exams','debt_clearance','farewell_party','startup_idea'],
+};
+
+function pickEvents(sem){
+  const pool=(POOLS[sem]||[]).map(id=>({id,...EV[id]})).filter(e=>e.title);
+  const shuffled=pool.sort(()=>Math.random()-.5);
+  const count=sem===8?shuffled.length:Math.min(shuffled.length, 5+Math.floor(Math.random()*2));
+  return shuffled.slice(0,count);
+}
+
+// ══════════════════════════════════════
+// SHOW EVENT
+// ══════════════════════════════════════
+function showEv(){
+  phase='event';
+  const ev=evList[evIdx];
+  if(!ev){walkNext();return;}
+  document.getElementById('ev-ico').textContent=ev.icon;
+  document.getElementById('ev-tag').textContent=`SEMESTER ${S.semester} — EVENT ${evIdx+1} / ${evList.length}`;
+  document.getElementById('ev-title').textContent=ev.title;
+  document.getElementById('ev-desc').textContent=ev.desc;
+  buildChoices(ev);
+  const hint=document.getElementById('ai-hint');
+  if(ev.aiHint){hint.style.display='block';document.getElementById('ai-hint-txt').textContent='Loading FinBot\'s analysis...';fetchHint(ev);}
+  else hint.style.display='none';
+  const p=document.getElementById('ev-panel');
+  p.style.display='flex';p.scrollTop=0;
+}
+
+function buildChoices(ev){
+  const g=document.getElementById('choices');g.innerHTML='';
+  ev.choices.forEach(c=>{
+    const cost=c.money<0?Math.abs(c.money):0;
+    const cantAfford=cost>0&&cost>S.balance;
+    const b=document.createElement('button');
+    b.className='ch-btn'+(cantAfford?' ch-broke':'');
+    let fx='<div class="ch-fx">';
+    if(cantAfford)fx+=`<span class="tag t-broke">⚠️ Can't afford</span>`;
+    if(c.money>0)fx+=`<span class="tag t-mp">+₹${c.money.toLocaleString('en-IN')}</span>`;
+    else if(c.money<0)fx+=`<span class="tag t-mn">-₹${Math.abs(c.money).toLocaleString('en-IN')}</span>`;
+    if(c.debt>0)fx+=`<span class="tag t-du">+Debt ₹${c.debt.toLocaleString('en-IN')}</span>`;
+    if(c.stress>0)fx+=`<span class="tag t-su">+${c.stress} stress</span>`;
+    else if(c.stress<0)fx+=`<span class="tag t-sd">${c.stress} stress</span>`;
+    if(c.happy>0)fx+=`<span class="tag t-hu">+${c.happy} 😊</span>`;
+    if(c.grades>0)fx+=`<span class="tag t-gu">+${c.grades} 📚</span>`;
+    else if(c.grades<0)fx+=`<span class="tag t-gd">${c.grades} 📚</span>`;
+    if(c.rand)fx+=`<span class="tag t-ch">🎲 chance</span>`;
+    fx+='</div>';
+    b.innerHTML=`<span class="ch-lbl">${c.l}</span>${fx}`;
+    b.onclick=()=>applyChoice(c);
+    g.appendChild(b);
+  });
+}
+
+// ══════════════════════════════════════
+// APPLY CHOICE
+// ══════════════════════════════════════
+function applyChoice(c){
+  document.getElementById('ev-panel').style.display='none';
+  let money=c.money||0,ico='',msg='';
+  if(c.rand){
+    const win=Math.random()>.45;
+    money+=win?(c.wm||0):(c.fm||0);
+    // special: exam cheat fine
+    if(!win&&c.fine){S.balance=Math.max(0,S.balance-c.fine);}
+    ico=win?'🎉':'😬';msg=win?c.wt:c.ft;
+  } else {
+    if(money>0){ico='💰';msg=`Earned ₹${money.toLocaleString('en-IN')}! Smart move!`;}
+    else if(money<0){ico=money<-10000?'💸':'✅';msg=`Spent ₹${Math.abs(money).toLocaleString('en-IN')}. ${c.happy>0?'Worth it 😊':c.grades>0?'Investing in future 📚':'Managing expenses 💪'}`;}
+    else{ico='📝';msg='Every decision shapes your story.';}
+  }
+  // handle debt_clearance special values
+  let debtDelta=c.debt||0;
+  if(debtDelta===-99999){const paid=S.debt;S.balance=Math.max(0,S.balance-paid);S.debt=0;ico='🎉';msg=`Cleared ALL ₹${paid.toLocaleString('en-IN')} of debt! Starting fresh! 🎊`;debtDelta=0;}
+  else if(debtDelta===-99998){const paid=Math.ceil(S.debt/2);S.balance=Math.max(0,S.balance-paid);S.debt=Math.max(0,S.debt-paid);ico='💸';msg=`Paid half! Remaining debt: ₹${S.debt.toLocaleString('en-IN')}`;debtDelta=0;}
+
+  if(c.cc)hasCreditCard=true;
+  S.balance=Math.max(0,S.balance+money);
+  S.stress=Math.min(100,Math.max(0,S.stress+(c.stress||0)));
+  S.happiness=Math.min(100,Math.max(0,S.happiness+(c.happy||0)));
+  S.grades=Math.min(100,Math.max(0,S.grades+(c.grades||0)));
+  S.debt=Math.max(0,S.debt+debtDelta);
+  choiceCount++;
+  updateHUD();updateDebtWidget();showToast(ico,msg);
+  checkLowBalanceAlert();
+  setTimeout(()=>{
+    evIdx++;
+    if(!burnoutTriggered&&choiceCount>=3&&checkBurnout()){burnoutTriggered=true;setTimeout(()=>triggerBurnout(),500);}
+    else walkNext();
+  },2000);
+}
+
+// ══════════════════════════════════════
+// BURNOUT
+// ══════════════════════════════════════
+function checkBurnout(){
+  const hard=S.stress>=75&&S.happiness<=28&&S.grades<=35;
+  const soft=S.stress>=68&&(S.happiness<=35||S.grades<=30)&&Math.random()<.45;
+  const forced=S.semester>=3&&S.stress>=80;
+  return hard||soft||forced;
+}
+function triggerBurnout(){
+  document.getElementById('bo-stress').textContent=S.stress+'%';
+  document.getElementById('bo-happy').textContent=S.happiness+'%';
+  document.getElementById('bo-grades').textContent=S.grades+'%';
+  const opts=[
+    {l:'🌿 Take a proper break',fx:'Stress -20 • Happiness +15 • Grades -5',fn(){S.stress=Math.max(0,S.stress-20);S.happiness=Math.min(100,S.happiness+15);S.grades=Math.max(0,S.grades-5);closeBurnout('😮‍💨','You rested. Stress fades. But you missed some classes...');}},
+    {l:'😴 Sleep 12 hours straight',fx:'Stress -15 • Happiness +10 • Missed gig (₹2k)',fn(){S.stress=Math.max(0,S.stress-15);S.happiness=Math.min(100,S.happiness+10);S.balance=Math.max(0,S.balance-2000);closeBurnout('💤','Long sleep helped. But you missed a ₹2,000 gig.');}},
+    {l:'🎮 Unplug — game & chill',fx:'Stress -18 • Happiness +20 • Grades -8',fn(){S.stress=Math.max(0,S.stress-18);S.happiness=Math.min(100,S.happiness+20);S.grades=Math.max(0,S.grades-8);closeBurnout('🎮','Gaming helped you escape. Grades took a hit.');}},
+    {l:'💀 Push through — grind harder',fx:'Stress +20 • Grades +5 • Happiness -15 • Risk collapse',fn(){S.stress=Math.min(100,S.stress+20);S.grades=Math.min(100,S.grades+5);S.happiness=Math.max(0,S.happiness-15);if(S.stress>=95){S.balance=Math.max(0,S.balance-5000);closeBurnout('🏥','You collapsed. Hospital cost ₹5,000.');}else closeBurnout('💀','Pushed through. It cost you.');}},
+    {l:'🫂 Call a friend / talk it out',fx:'Stress -12 • Happiness +18',fn(){S.stress=Math.max(0,S.stress-12);S.happiness=Math.min(100,S.happiness+18);closeBurnout('🫂','Talking helped. You feel less alone.');}},
+    {l:'🏃 Go for a long walk',fx:'Stress -16 • Happiness +12 • Grades +2',fn(){S.stress=Math.max(0,S.stress-16);S.happiness=Math.min(100,S.happiness+12);S.grades=Math.min(100,S.grades+2);closeBurnout('🏃','Fresh air helps. Small but real relief.');}},
+  ];
+  const push=opts[3];
+  const rest=opts.filter((_,i)=>i!==3).sort(()=>Math.random()-.5).slice(0,2);
+  const shown=[...rest,push].sort(()=>Math.random()-.5);
+  const g=document.getElementById('bo-choices');g.innerHTML='';
+  shown.forEach(o=>{const b=document.createElement('button');b.className='bo-btn';b.innerHTML=`<span class="bo-btn-lbl">${o.l}</span><span class="bo-btn-fx">${o.fx}</span>`;b.onclick=()=>o.fn();g.appendChild(b);});
+  document.getElementById('burnout-overlay').style.display='flex';
+}
+function closeBurnout(ico,msg){
+  document.getElementById('burnout-overlay').style.display='none';
+  updateHUD();updateDebtWidget();showToast(ico,msg);
+  setTimeout(()=>walkNext(),2000);
+}
+
+// ══════════════════════════════════════
+// SEM TRANSITION
+// ══════════════════════════════════════
+function showSemTrans(){
+  S.balance+=10000; // parents' allowance
+  document.getElementById('st-num').textContent=`Semester ${S.semester}`;
+  const subs=['','Welcome!','Adapting...','Growing & Exploring','Hustling Hard','Midway!','Career Prep','Final Stretch!','Last Semester!'];
+  document.getElementById('st-sub').textContent=`Year ${Math.ceil(S.semester/2)} — ${subs[S.semester]||''}`;
+  document.getElementById('st-allow').textContent=`💸 Parents sent ₹10,000 allowance! Balance: ₹${S.balance.toLocaleString('en-IN')}`;
+  const pips=document.getElementById('st-pips');pips.innerHTML='';
+  for(let i=1;i<=8;i++){const p=document.createElement('div');p.className='st-pip'+(i<S.semester?' done':i===S.semester?' active':'');pips.appendChild(p);}
+  document.getElementById('sem-tr').style.display='flex';
+  setTimeout(()=>{
+    document.getElementById('sem-tr').style.display='none';
+    evList=pickEvents(S.semester);evIdx=0;updateHUD();updateDebtWidget();beginWalk();
+    checkLowBalanceAlert();
+  },3000);
+}
+
+// ══════════════════════════════════════
+// HUD + TOAST + RESULT
+// ══════════════════════════════════════
+function updateHUD(){
+  document.getElementById('h-sem').innerHTML=`${S.semester} <span style="font-size:13px;color:#aaa">/ 8</span>`;
+  const balEl=document.getElementById('h-bal');
+  balEl.textContent=`₹${S.balance.toLocaleString('en-IN')}`;
+  balEl.style.color=S.balance<=2000?'#E74C3C':S.balance<=5000?'#E67E22':'#27AE60';
+  document.getElementById('b-stress').style.width=S.stress+'%';
+  document.getElementById('b-happy').style.width=S.happiness+'%';
+  document.getElementById('b-grades').style.width=S.grades+'%';
+  const d=document.getElementById('h-debt');
+  if(S.debt>0){d.style.display='block';d.textContent=`Debt: ₹${S.debt.toLocaleString('en-IN')}`;}
+  else d.style.display='none';
+}
+function showToast(ico,msg){
+  document.getElementById('t-ico').textContent=ico;
+  document.getElementById('t-msg').textContent=msg;
+  const t=document.getElementById('toast');
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);
+}
+function showResult(){
+  document.getElementById('hud').style.display='none';
+  document.getElementById('ai-tog').style.display='none';
+  document.getElementById('walk-hint').style.display='none';
+  document.getElementById('debt-widget').style.display='none';
+  const net=S.balance-S.debt;
+  let em,ti,de;
+  if(net>=50000){em='💎';ti='Finance Prodigy!';de='Started with ₹10k, graduated wealthy. Absolutely incredible financial discipline!';}
+  else if(net>=20000){em='🎓';ti='Smart Graduate!';de='Strong financial decisions throughout college. Career starting on solid ground!';}
+  else if(net>=0){em='📊';ti='Survived College!';de='Tight margins, hard choices — but you made it! Real wisdom earned.';}
+  else{em='💸';ti='Broke Graduate...';de='Debt followed you out. But now you know exactly what not to do next time!';}
+  document.getElementById('r-em').textContent=em;document.getElementById('r-ti').textContent=ti;document.getElementById('r-de').textContent=de;
+  document.getElementById('r-net').textContent=(net<0?'-':'')+'₹'+Math.abs(net).toLocaleString('en-IN');
+  document.getElementById('r-net').style.color=net>=0?'#27AE60':'#E74C3C';
+  document.getElementById('r-bal').textContent='₹'+S.balance.toLocaleString('en-IN');
+  document.getElementById('r-debt').textContent='₹'+S.debt.toLocaleString('en-IN');
+  document.getElementById('r-grades').textContent=Math.round(S.grades)+'%';
+  document.getElementById('r-happy').textContent=Math.round(S.happiness)+'%';
+  document.getElementById('result').style.display='flex';
+}
+
+// ══════════════════════════════════════
+// LOW BALANCE ALERT
+// ══════════════════════════════════════
+async function checkLowBalanceAlert(){
+  if(S.balance>5000){lastAlertBalance=S.balance;return;}
+  if(S.balance>=lastAlertBalance-500)return;
+  lastAlertBalance=S.balance;
+  const msg=S.balance<=1000
+    ?`🚨 CRITICAL: Only ₹${S.balance.toLocaleString('en-IN')} left! Stick to free choices only.`
+    :`⚠️ Low Balance: ₹${S.balance.toLocaleString('en-IN')} remaining. Avoid spending — find income first!`;
+  if(AKEY){
+    if(!aiOpen) toggleAI();
+    addAlertMsg(msg);
+    try{
+      const tip = await groqCall(`Emergency: balance ₹${S.balance}, debt ₹${S.debt}, semester ${S.semester}/8. Give ONE urgent money-saving tip in 1-2 sentences.`, 120);
+      if(tip){addAlertMsg(tip);aiHist.push({role:'assistant',content:tip});}
+    }catch(e){}
+  }
+}
+
+// ══════════════════════════════════════
+// AI FINBOT — GROQ
+// ══════════════════════════════════════
+let AKEY = '';
+
+const GROQ_SYSTEM = () => `You are FinBot, a warm friendly AI financial advisor in a college finance game set in India. Student stats — Balance: ₹${S.balance.toLocaleString('en-IN')}, Debt: ₹${S.debt.toLocaleString('en-IN')}, Stress: ${S.stress}%, Happiness: ${S.happiness}%, Grades: ${S.grades}%, Semester: ${S.semester}/8, Has credit card: ${hasCreditCard}.${burnoutTriggered?' Had burnout.':''} Be concise (2-3 sentences), practical and warm. Always reference their actual stats.`;
+
+async function groqCall(userMsg, maxTokens=200){
+  const r = await fetch('https://api.groq.com/openai/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+AKEY},
+    body:JSON.stringify({
+      model:'llama-3.1-8b-instant',
+      max_tokens: maxTokens,
+      messages:[
+        {role:'system', content: GROQ_SYSTEM()},
+        ...aiHist,
+        {role:'user', content: userMsg}
+      ]
+    })
+  });
+  const d = await r.json();
+  if(d.error) throw new Error(d.error.message);
+  return d.choices?.[0]?.message?.content || '';
+}
+
+function saveApiKey(){
+  const k = document.getElementById('api-key-inp').value.trim();
+  if(!k.startsWith('gsk_')){
+    document.getElementById('api-key-inp').style.borderColor='#E74C3C';
+    document.getElementById('api-key-inp').placeholder='Groq keys start with gsk_...';
+    return;
+  }
+  AKEY = k;
+  document.getElementById('ai-key-screen').style.display='none';
+  document.getElementById('ai-chat-screen').style.display='flex';
+  const welcome="Hey! I'm FinBot 🤖 — your AI financial advisor powered by Groq (Llama 3). I can see your live stats. With only ₹10k starting budget, every rupee matters. Ask me anything!";
+  addMsg('bot', welcome);
+  aiHist.push({role:'assistant', content: welcome});
+}
+
+function toggleAI(){
+  aiOpen=!aiOpen;
+  document.getElementById('ai-side').classList.toggle('open',aiOpen);
+}
+
+function addMsg(role,text){
+  const m=document.getElementById('ai-msgs');
+  const d=document.createElement('div');d.className=`ai-msg ${role}`;d.textContent=text;
+  m.appendChild(d);m.scrollTop=m.scrollHeight;return d;
+}
+function addAlertMsg(text){
+  if(!AKEY) return;
+  if(!aiOpen) toggleAI();
+  const m=document.getElementById('ai-msgs');
+  const d=document.createElement('div');d.className='ai-msg alert';d.textContent=text;
+  m.appendChild(d);m.scrollTop=m.scrollHeight;return d;
+}
+
+async function sendChat(){
+  if(!AKEY){toggleAI();return;}
+  const inp=document.getElementById('ai-inp');
+  const t=inp.value.trim();if(!t)return;
+  addMsg('user',t);inp.value='';
+  const ld=addMsg('load','thinking...');
+  try{
+    const rep = await groqCall(t, 200);
+    ld.textContent=rep;ld.className='ai-msg bot';
+    aiHist.push({role:'user',content:t});
+    aiHist.push({role:'assistant',content:rep});
+    if(aiHist.length>20) aiHist=aiHist.slice(-20);
+  }catch(e){
+    ld.textContent='Error: '+e.message;ld.className='ai-msg bot';
+  }
+}
+
+async function fetchHint(ev){
+  if(!AKEY){document.getElementById('ai-hint-txt').textContent='Enter your Groq key in the AI Advisor panel for personalised hints!';return;}
+  try{
+    const tip = await groqCall(`Event: "${ev.title}" — ${ev.desc}. Give 1-2 sentence financial tip. Be direct and reference my balance.`, 100);
+    document.getElementById('ai-hint-txt').textContent = tip || 'Think long-term — every smart rupee compounds!';
+  }catch(e){
+    document.getElementById('ai-hint-txt').textContent='Every rupee counts — choose carefully!';
+  }
+}
+
+// ══════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════
+requestAnimationFrame(loop);
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    document.getElementById('loading').style.display='none';
+    document.getElementById('welcome').style.display='flex';
+  },2700);
+});
+</script>
+</body>
+</html>
